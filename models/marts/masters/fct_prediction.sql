@@ -434,6 +434,22 @@ final AS (
     SELECT
         *,
 
+                -- 3 working days per pending session
+        (
+            SELECT ARRAY_AGG(d ORDER BY d)
+                [SAFE_OFFSET(pending_sessions * 3 - 1)]
+            FROM UNNEST(
+                GENERATE_DATE_ARRAY(
+                    DATE_ADD(tat_start_date, INTERVAL 1 DAY),
+                    DATE_ADD(
+                        tat_start_date,
+                        INTERVAL (pending_sessions * 6 + 14) DAY
+                    )
+                )
+            ) AS d
+            WHERE EXTRACT(DAYOFWEEK FROM d) NOT IN (1, 7)
+        ) AS three_days_tat,
+
         -- 5 working days per pending session
         (
             SELECT ARRAY_AGG(d ORDER BY d)
@@ -599,6 +615,7 @@ prediction AS (
 
             p.pending_sessions,
 
+            p.three_days_tat,
             p.five_days_tat,
             p.fifteen_days_tat,
 
