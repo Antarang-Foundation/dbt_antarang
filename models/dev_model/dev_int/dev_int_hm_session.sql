@@ -13,12 +13,13 @@ WITH int_global_dcp AS (
         school_id,
         facilitator_name,
         facilitator_email,
+        facilitator_id,
         ROW_NUMBER() OVER (
-            PARTITION BY school_id, batch_academic_year 
-            ORDER BY 
-                CASE WHEN facilitator_name IS NOT NULL THEN 0 ELSE 1 END, 
-                school_name DESC
-        ) AS rn
+    PARTITION BY school_id, batch_academic_year, facilitator_id
+    ORDER BY 
+        CASE WHEN facilitator_name IS NOT NULL THEN 0 ELSE 1 END,
+        school_name DESC
+) AS rn
     FROM {{ ref('dev_int_global_dcp') }}
     where facilitator_academic_year >= 2025 and batch_academic_year >= 2025 --AND school_name = 'Bhagwan Mahavir Govt. High School, Honda'
 ),
@@ -53,7 +54,8 @@ hm_session AS (
         hm_attended,
         session_lead,
         session_academic_year,
-        hm_school_id
+        hm_school_id,
+        assigned_facilitator_id
     FROM {{ ref('dev_stg_hm_session') }}
 ),
 
@@ -94,7 +96,8 @@ joined_source AS (
         hms.hm_school_id
     FROM hm_session hms
     INNER JOIN int_global_dcp igd 
-        ON hms.hm_school_id = igd.school_id
+    ON hms.hm_school_id = igd.school_id
+    AND hms.assigned_facilitator_id = igd.facilitator_id
     LEFT JOIN int_session s 
         ON hms.hm_school_id = s.school_id AND CAST(hms.session_academic_year AS INT64) = s.batch_academic_year
     WHERE igd.rn = 1
@@ -102,8 +105,6 @@ joined_source AS (
 
 Select *
 from joined_source
-
-
 
 
 
