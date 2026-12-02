@@ -98,7 +98,7 @@ t7 AS (
 
 t8 AS (
     SELECT DISTINCT
-        ward_id,
+        taluka_id,
         TRIM(school_name) AS school_name,
         pmshree_school
     FROM {{ ref('seed_pmshree') }}
@@ -109,7 +109,7 @@ t9 as (SELECT
     COALESCE(t8.pmshree_school, FALSE) AS pmshree_school
 FROM t7
 LEFT JOIN t8
-    ON t7.school_ward_id = t8.ward_id
+    ON t7.school_taluka_id = t8.taluka_id
     AND TRIM(t7.school_name) = t8.school_name
 )
 
