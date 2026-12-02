@@ -72,8 +72,8 @@ with
             sar.r12 as r11s11,
             sar.r12_marks as r11s11_marks,
 
-            sar.r3s3 as r12s12,
-            sar.r3s3_marks as r12s12_marks
+            sar.r13 as r12s12,
+            sar.r13_marks as r12s12_marks
 
         from {{ ref("stg_sar") }} as sar
 

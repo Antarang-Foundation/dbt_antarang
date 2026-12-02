@@ -34,6 +34,7 @@ t1 as (
         Reality_10__c as r10, Reality_10_Ans__c as r10_marks,
         Reality_11__c as r11, Reality_11_Ans__c as r11_marks,
         Reality_12__c as r12, Reality_12_Ans__c as r12_marks,
+        Reality_13__c as r13, Reality_13_Ans__c as r13_marks,
 
 
 
@@ -54,7 +55,7 @@ t3 as (select sar_id, assessment_barcode, record_type, created_on, created_from_
 
 when sar_no is not null and (sar_q1 is not null or sar_q2 is not null or sar_q3 is not null or sar_q4 is not null or sar_q5 is not null or 
 r1s1 is not null or r2s2 is not null or r3s3 is not null or r4s4 is not null or r5f1 is not null or r6f2 is not null or r7f3 is not null or 
-r8f4 is not null or r9 is not null or r10 is not null or r11 is not null or r12 is not null) then 1 
+r8f4 is not null or r9 is not null or r10 is not null or r11 is not null or r12 is not null or r13 is not null) then 1 
 
 when sar_no is not null and (sar_q1 is null and sar_q2 is null and sar_q3 is null and sar_q4 is null and sar_q5 is null and 
 r1s1 is null and r2s2 is null and r3s3 is null and r4s4 is null and r5f1 is null and r6f2 is null and r7f3 is null and 
@@ -72,7 +73,7 @@ when sar_no is not null and (r1s1 is not null or r2s2 is not null or r3s3 is not
 r6f2 is not null or r7f3 is not null or r8f4 is not null or r9 is not null or r10 is not null or r11 is not null or r12 is not null) then 1 
 
 when sar_no is not null and (r1s1 is null and r2s2 is null and r3s3 is null and r4s4 is null and r5f1 is null and r6f2 is null and r7f3 is null and 
-r8f4 is null and r9 is not null and r10 is not null and r11 is not null and r12 is not null) then 0 end) sar_atleast_one_reality,
+r8f4 is null and r9 is not null and r10 is not null and r11 is not null and r12 is not null and r13 is not null) then 0 end) sar_atleast_one_reality,
 
 t1.* except(sar_id, assessment_barcode, record_type_id, created_on, created_from_form, sar_no)
 
