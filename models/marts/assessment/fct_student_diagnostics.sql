@@ -5,6 +5,37 @@ WITH base AS (
 
 ),
 
+fct_ie_flexible AS (
+
+    SELECT DISTINCT
+        student_barcode,
+        batch_no,
+        stud_present_flexible_sessions_type
+    FROM {{ ref("fct_IE") }}
+    WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
+
+),
+
+combined_flexible_sessions AS (
+
+    SELECT
+        student_barcode,
+        batch_no,
+        STRING_AGG(DISTINCT session_type, ', ') AS session_type,
+        STRING_AGG(DISTINCT session_name, ', ') AS session_name
+    FROM {{ ref("int_student_global_session_combined") }}
+    WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
+      AND LOWER(TRIM(session_type)) = 'flexible'
+      AND (
+          session_name IS NULL
+          OR NOT REGEXP_CONTAINS(LOWER(TRIM(session_name)), r'parent')
+      )
+    GROUP BY
+        student_barcode,
+        batch_no
+
+),
+
 student_diag AS (SELECT
 
     base.*,
@@ -186,9 +217,19 @@ student_diag AS (SELECT
         WHEN el_sd_score > bl_sd_score THEN 'Improvement'
         WHEN el_sd_score < bl_sd_score THEN 'Area for Growth'
         ELSE 'No Change'
-    END AS bl_el_sd_score
+    END AS bl_el_sd_score,
+
+    ie.stud_present_flexible_sessions_type AS stud_present_flexible_sessions_type
 
 FROM base
+
+LEFT JOIN fct_ie_flexible ie
+    ON base.student_barcode = ie.student_barcode
+   AND base.batch_no = ie.batch_no
+
+LEFT JOIN combined_flexible_sessions cs
+    ON base.student_barcode = cs.student_barcode
+   AND base.batch_no = cs.batch_no
 ),
 
 final AS (SELECT student_id, student_barcode, gender, batch_no, batch_academic_year, batch_language, facilitator_id, 
@@ -199,7 +240,7 @@ bl_q6_bucket, bl_q7, bl_q7_bucket, bl_q8, bl_q8_bucket, bl_q9, bl_q9_bucket, bl_
 bl_sd_score, bl_awareness_level, el_created_by_date, el_sd_no, el_q1, el_q1_bucket, el_q2, el_q2_bucket, el_q3, el_q3_bucket, 
 el_q4, el_q4_bucket, el_q5, el_q5_bucket, el_q6, el_q6_bucket, el_q7, el_q7_bucket, el_q8, el_q8_bucket, el_q9, el_q9_bucket, 
 el_q10, el_q10_bucket, el_mean_score, el_sd_score, el_awareness_level, type_of_assessment_filled, bl_el_q1, bl_el_q2, bl_el_q3, 
-bl_el_q4, bl_el_q5, bl_el_q6, bl_el_q7, bl_el_q8, bl_el_q9, bl_el_q10, bl_el_mean_score, bl_el_sd_score FROM student_diag
+bl_el_q4, bl_el_q5, bl_el_q6, bl_el_q7, bl_el_q8, bl_el_q9, bl_el_q10, bl_el_mean_score, bl_el_sd_score, stud_present_flexible_sessions_type FROM student_diag
 )
 
 SELECT * FROM final
