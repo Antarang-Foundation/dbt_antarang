@@ -1,11 +1,136 @@
-SELECT student_id, student_barcode, gender, batch_no, batch_academic_year, batch_language, facilitator_id, facilitator_name, 
-facilitator_email, school_id, school_name, school_taluka, school_ward, school_district, school_state, school_partner, school_area, 
-donor_id, batch_donor, batch_grade, assessment_barcode, bl_createddate, bl_ca2_no, bl_q3_1, bl_q3_2, bl_q3_3, bl_q3_4, bl_q3_5, 
-bl_q3_6, bl_q3_7, bl_q3_8, bl_q3_9, bl_q3_10, bl_q3_1_marks, bl_q3_2_marks, bl_q3_3_marks, bl_q3_4_marks, bl_q3_5_marks, 
-bl_q3_6_marks, bl_q3_7_marks, bl_q3_8_marks, bl_q3_9_marks, bl_q3_10_marks, el_createddate, el_ca2_no, el_q3_1, el_q3_2, el_q3_3, 
-el_q3_4, el_q3_5, el_q3_6, el_q3_7, el_q3_8, el_q3_9, el_q3_10, el_q3_1_marks, el_q3_2_marks, el_q3_3_marks, el_q3_4_marks, 
-el_q3_5_marks, el_q3_6_marks, el_q3_7_marks, el_q3_8_marks, el_q3_9_marks, el_q3_10_marks, bl_q3_total_marks, el_q3_total_marks, 
-bl_q3_bucket, el_q3_bucket, bl_el_q3_total_marks, bl_el_q3_status, type_of_assessment_filled, bl_el_q3_1, bl_el_q3_2, bl_el_q3_3, 
-bl_el_q3_4, bl_el_q3_5, bl_el_q3_6, bl_el_q3_7, bl_el_q3_8, bl_el_q3_9, bl_el_q3_10
-    FROM {{ ref('int_score_cdm2_ind') }}
+WITH
 
+fct_ie_flexible AS (
+
+    SELECT DISTINCT
+        student_barcode,
+        batch_no,
+        stud_present_flexible_sessions_type
+    FROM {{ ref('fct_IE') }}
+    WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
+
+),
+
+combined_flexible_sessions AS (
+
+    SELECT
+        student_barcode,
+        batch_no,
+        STRING_AGG(DISTINCT session_type, ', ') AS session_type,
+        STRING_AGG(DISTINCT session_name, ', ') AS session_name
+    FROM {{ ref('int_student_global_session_combined') }}
+    WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
+      AND LOWER(TRIM(session_type)) = 'flexible'
+      AND (
+          session_name IS NULL
+          OR NOT REGEXP_CONTAINS(LOWER(TRIM(session_name)), r'parent')
+      )
+    GROUP BY
+        student_barcode,
+        batch_no
+
+),
+
+cdm2_ind AS (
+
+    SELECT
+        base.student_id,
+        base.student_barcode,
+        base.gender,
+        base.batch_no,
+        base.batch_academic_year,
+        base.batch_language,
+        base.facilitator_id,
+        base.facilitator_name,
+        base.facilitator_email,
+        base.school_id,
+        base.school_name,
+        base.school_taluka,
+        base.school_ward,
+        base.school_district,
+        base.school_state,
+        base.school_partner,
+        base.school_area,
+        base.donor_id,
+        base.batch_donor,
+        base.batch_grade,
+        base.assessment_barcode,
+        base.bl_createddate,
+        base.bl_ca2_no,
+        base.bl_q3_1,
+        base.bl_q3_2,
+        base.bl_q3_3,
+        base.bl_q3_4,
+        base.bl_q3_5,
+        base.bl_q3_6,
+        base.bl_q3_7,
+        base.bl_q3_8,
+        base.bl_q3_9,
+        base.bl_q3_10,
+        base.bl_q3_1_marks,
+        base.bl_q3_2_marks,
+        base.bl_q3_3_marks,
+        base.bl_q3_4_marks,
+        base.bl_q3_5_marks,
+        base.bl_q3_6_marks,
+        base.bl_q3_7_marks,
+        base.bl_q3_8_marks,
+        base.bl_q3_9_marks,
+        base.bl_q3_10_marks,
+        base.el_createddate,
+        base.el_ca2_no,
+        base.el_q3_1,
+        base.el_q3_2,
+        base.el_q3_3,
+        base.el_q3_4,
+        base.el_q3_5,
+        base.el_q3_6,
+        base.el_q3_7,
+        base.el_q3_8,
+        base.el_q3_9,
+        base.el_q3_10,
+        base.el_q3_1_marks,
+        base.el_q3_2_marks,
+        base.el_q3_3_marks,
+        base.el_q3_4_marks,
+        base.el_q3_5_marks,
+        base.el_q3_6_marks,
+        base.el_q3_7_marks,
+        base.el_q3_8_marks,
+        base.el_q3_9_marks,
+        base.el_q3_10_marks,
+        base.bl_q3_total_marks,
+        base.el_q3_total_marks,
+        base.bl_q3_bucket,
+        base.el_q3_bucket,
+        base.bl_el_q3_total_marks,
+        base.bl_el_q3_status,
+        base.type_of_assessment_filled,
+        base.bl_el_q3_1,
+        base.bl_el_q3_2,
+        base.bl_el_q3_3,
+        base.bl_el_q3_4,
+        base.bl_el_q3_5,
+        base.bl_el_q3_6,
+        base.bl_el_q3_7,
+        base.bl_el_q3_8,
+        base.bl_el_q3_9,
+        base.bl_el_q3_10,
+
+        ie.stud_present_flexible_sessions_type
+
+    FROM {{ ref('int_score_cdm2_ind') }} base
+
+    LEFT JOIN fct_ie_flexible ie
+        ON base.student_barcode = ie.student_barcode
+       AND base.batch_no = ie.batch_no
+
+    LEFT JOIN combined_flexible_sessions cs
+        ON base.student_barcode = cs.student_barcode
+       AND base.batch_no = cs.batch_no
+
+)
+
+SELECT
+    *
+FROM cdm2_ind
