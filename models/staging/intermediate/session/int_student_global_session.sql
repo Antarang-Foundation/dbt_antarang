@@ -9,7 +9,7 @@ t3 as (select * from t1 full outer join t2 on t1.batch_id = t2.session_batch_id)
 t4 AS (
     SELECT t3.*,
         (CASE
-            WHEN t3.session_mode = 'Any' AND t3.school_district = 'RJ Model B' 
+            WHEN t3.session_mode = 'Any' AND t3.school_state = 'Rajasthan' 
             THEN 'HW Session'
             ELSE t3.session_type
         END)updated_session_type,
@@ -24,4 +24,4 @@ t4 AS (
 )
 
 SELECT * FROM t4 
-where batch_academic_year >= 2023 and facilitator_name is not null
+where batch_academic_year >= 2023 and facilitator_name is not null 
