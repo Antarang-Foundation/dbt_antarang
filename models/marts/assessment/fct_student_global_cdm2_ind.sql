@@ -1,3 +1,4 @@
+
 WITH
 
 fct_ie_flexible AS (
@@ -5,7 +6,8 @@ fct_ie_flexible AS (
     SELECT DISTINCT
         student_barcode,
         batch_no,
-        stud_present_flexible_sessions_type
+        stud_present_flexible_sessions_type,
+        flexible_type_session_completed
     FROM {{ ref('fct_IE') }}
     WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
 
@@ -117,7 +119,8 @@ cdm2_ind AS (
         base.bl_el_q3_9,
         base.bl_el_q3_10,
 
-        ie.stud_present_flexible_sessions_type
+        ie.stud_present_flexible_sessions_type,
+        ie.flexible_type_session_completed
 
     FROM {{ ref('int_score_cdm2_ind') }} base
 

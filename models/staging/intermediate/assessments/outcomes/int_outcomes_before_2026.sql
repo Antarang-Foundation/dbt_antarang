@@ -50,11 +50,13 @@ assessment_old AS (
 sacc_old_base AS (
     SELECT
         student_id,
-        bl_cdm1_no AS sacc_no,
+        bl_cdm1_no AS bl_sacc_no,
+        el_cdm1_no AS el_sacc_no,
         record_type,
         bl_q4_1,
         bl_q4_2,
-        SAFE_CAST(bl_q4_marks AS FLOAT64) AS sacc_marks,
+        SAFE_CAST(bl_q4_marks AS FLOAT64) AS bl_sacc_marks,
+        SAFE_CAST(el_q4_marks AS FLOAT64) AS el_sacc_marks,
 
         CASE
             WHEN
@@ -66,58 +68,48 @@ sacc_old_base AS (
         END AS q4_null
 
     FROM assessment_old
-    WHERE batch_grade = 'Grade 11'
 ),
 
 sacc_old AS (
     SELECT
         student_id,
 
-        MAX(IF(record_type = 'Baseline', sacc_no, NULL))
+        MAX(IF(record_type = 'Baseline', bl_sacc_no, NULL))
             AS bl_sacc_no,
 
-        MAX(IF(record_type = 'Baseline', sacc_marks, NULL))
-            AS bl_SACC_marks,
+        MAX(IF(record_type = 'Baseline', bl_sacc_marks, NULL))
+    AS bl_SACC_marks,
 
         MAX(
-            CASE WHEN record_type = 'Baseline' THEN
-                CASE
-                    WHEN q4_null = 1 AND sacc_marks = 0
-                        THEN 'DNA'
-                    WHEN q4_null = 0 AND sacc_marks = 0
-                        THEN '0 Self Aware Choice'
-                    WHEN sacc_marks = 1
-                        THEN 'Not Applicable'
-                    WHEN sacc_marks >= 2 AND sacc_marks < 4
-                        THEN '1 SelfAware Career Choice'
-                    WHEN sacc_marks = 4
-                        THEN '2 SelfAware Career Choices'
-                END
-            END
-        ) AS bl_SACC_bucket,
+    CASE WHEN record_type = 'Baseline' THEN
+        CASE
+            WHEN q4_null = 1 AND bl_sacc_marks = 0 THEN 'DNA'
+            WHEN q4_null = 0 AND bl_sacc_marks = 0 THEN '0 Self Aware Choice'
+            WHEN bl_sacc_marks = 1 THEN 'Not Applicable'
+            WHEN bl_sacc_marks >= 2 AND bl_sacc_marks < 4 THEN '1 SelfAware Career Choice'
+            WHEN bl_sacc_marks = 4 THEN '2 SelfAware Career Choices'
+        END
+    END
+) AS bl_SACC_bucket,
 
-        MAX(IF(record_type = 'Endline', sacc_no, NULL))
+        -- Endline SACC number (corrected)
+        MAX(NULLIF(TRIM(CAST(el_sacc_no AS STRING)), ''))
             AS el_sacc_no,
 
-        MAX(IF(record_type = 'Endline', sacc_marks, NULL))
-            AS el_SACC_marks,
+        MAX(IF(record_type = 'Endline', el_sacc_marks, NULL))
+    AS el_SACC_marks,
 
         MAX(
-            CASE WHEN record_type = 'Endline' THEN
-                CASE
-                    WHEN q4_null = 1 AND sacc_marks = 0
-                        THEN 'DNA'
-                    WHEN q4_null = 0 AND sacc_marks = 0
-                        THEN '0 Self Aware Choice'
-                    WHEN sacc_marks = 1
-                        THEN 'Not Applicable'
-                    WHEN sacc_marks >= 2 AND sacc_marks < 4
-                        THEN '1 SelfAware Career Choice'
-                    WHEN sacc_marks = 4
-                        THEN '2 SelfAware Career Choices'
-                END
-            END
-        ) AS el_SACC_bucket
+    CASE WHEN record_type = 'Endline' THEN
+        CASE
+            WHEN q4_null = 1 AND el_sacc_marks = 0 THEN 'DNA'
+            WHEN q4_null = 0 AND el_sacc_marks = 0 THEN '0 Self Aware Choice'
+            WHEN el_sacc_marks = 1 THEN 'Not Applicable'
+            WHEN el_sacc_marks >= 2 AND el_sacc_marks < 4 THEN '1 SelfAware Career Choice'
+            WHEN el_sacc_marks = 4 THEN '2 SelfAware Career Choices'
+        END
+    END
+) AS el_SACC_bucket
 
     FROM sacc_old_base
     GROUP BY student_id
@@ -130,9 +122,11 @@ sacc_old AS (
 ct_old_base AS (
     SELECT
         student_id,
-        bl_cdm2_no AS ct_no,
+        bl_cdm2_no AS bl_ct_no,
+        el_cdm2_no AS el_ct_no,
         record_type,
-        SAFE_CAST(bl_q6_total_marks AS FLOAT64) AS ct_marks,
+        SAFE_CAST(bl_q6_total_marks AS FLOAT64) AS bl_ct_marks,
+        SAFE_CAST(el_q6_total_marks AS FLOAT64) AS el_ct_marks,
 
         CASE
             WHEN bl_q6_1 IS NULL
@@ -152,60 +146,59 @@ ct_old_base AS (
         END AS q6_null
 
     FROM assessment_old
-    WHERE batch_grade = 'Grade 9'
 ),
 
 ct_old AS (
     SELECT
         student_id,
 
-        MAX(IF(record_type = 'Baseline', ct_no, NULL))
+        MAX(IF(record_type = 'Baseline', bl_ct_no, NULL))
             AS bl_ct_no,
 
-        MAX(IF(record_type = 'Baseline', ct_marks, NULL))
+        MAX(IF(record_type = 'Baseline', bl_ct_marks, NULL))
             AS bl_CT_marks,
 
         MAX(
             CASE WHEN record_type = 'Baseline' THEN
                 CASE
                     WHEN q6_null = 1
-                         AND ct_marks >= 0 AND ct_marks < 3
+                         AND bl_ct_marks >= 0 AND bl_ct_marks < 3
                         THEN 'DNA'
-                    WHEN ct_marks >= 0 AND ct_marks < 3
+                    WHEN bl_ct_marks >= 0 AND bl_ct_marks < 3
                         THEN '0-2 Career Tracks'
-                    WHEN ct_marks >= 3 AND ct_marks < 5
+                    WHEN bl_ct_marks >= 3 AND bl_ct_marks < 5
                         THEN '3-4 Career Tracks'
-                    WHEN ct_marks >= 5 AND ct_marks < 8
+                    WHEN bl_ct_marks >= 5 AND bl_ct_marks < 8
                         THEN '5-7 Career Tracks'
-                    WHEN ct_marks >= 8 AND ct_marks < 11
+                    WHEN bl_ct_marks >= 8 AND bl_ct_marks < 11
                         THEN '8-10 Career Tracks'
-                    WHEN ct_marks > 10
+                    WHEN bl_ct_marks > 10
                         THEN 'More than 10 Career Tracks'
                 END
             END
         ) AS bl_CT_bucket,
 
-        MAX(IF(record_type = 'Endline', ct_no, NULL))
+        MAX(IF(record_type = 'Endline', el_ct_no, NULL))
             AS el_ct_no,
 
-        MAX(IF(record_type = 'Endline', ct_marks, NULL))
+        MAX(IF(record_type = 'Endline', el_ct_marks, NULL))
             AS el_CT_marks,
 
         MAX(
             CASE WHEN record_type = 'Endline' THEN
                 CASE
                     WHEN q6_null = 1
-                         AND ct_marks >= 0 AND ct_marks < 3
+                         AND el_ct_marks >= 0 AND el_ct_marks < 3
                         THEN 'DNA'
-                    WHEN ct_marks >= 0 AND ct_marks < 3
+                    WHEN el_ct_marks >= 0 AND el_ct_marks < 3
                         THEN '0-2 Career Tracks'
-                    WHEN ct_marks >= 3 AND ct_marks < 5
+                    WHEN el_ct_marks >= 3 AND el_ct_marks < 5
                         THEN '3-4 Career Tracks'
-                    WHEN ct_marks >= 5 AND ct_marks < 8
+                    WHEN el_ct_marks >= 5 AND el_ct_marks < 8
                         THEN '5-7 Career Tracks'
-                    WHEN ct_marks >= 8 AND ct_marks < 11
+                    WHEN el_ct_marks >= 8 AND el_ct_marks < 11
                         THEN '8-10 Career Tracks'
-                    WHEN ct_marks > 10
+                    WHEN el_ct_marks > 10
                         THEN 'More than 10 Career Tracks'
                 END
             END
@@ -263,7 +256,6 @@ cp_g10_old_base AS (
         END AS el_q8_options
 
     FROM assessment_old
-    WHERE batch_grade = 'Grade 10'
 ),
 
 cp_g10_old AS (
@@ -349,7 +341,6 @@ el_old_base AS (
         END AS q11_null
 
     FROM assessment_old
-    WHERE batch_grade = 'Grade 11'
 ),
 
 el_old AS (
@@ -433,7 +424,6 @@ crs_old_base AS (
         END AS q15_null
 
     FROM assessment_old
-    WHERE batch_grade = 'Grade 11'
 ),
 
 crs_old AS (
@@ -514,7 +504,6 @@ cp_g12_old_base AS (
         END AS cp_g12_bucket
 
     FROM assessment_old
-    WHERE batch_grade = 'Grade 12'
 ),
 
 cp_g12_old AS (
