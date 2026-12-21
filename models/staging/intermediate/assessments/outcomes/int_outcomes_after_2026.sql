@@ -56,7 +56,6 @@ sacc_base AS (
 
     FROM {{ ref('int_student_global_assessment') }}
     WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
-      AND batch_grade = 'Grade 11'
 ),
 
 sacc AS (
@@ -355,7 +354,6 @@ cp_g12_new AS (
         CAST(NULL AS STRING) AS el_CP_G12_option
 
     FROM {{ ref('fct_student_global_cp_11_12') }}
-    WHERE batch_grade = 'Grade 12'
 )
 
 -- =====================================================
