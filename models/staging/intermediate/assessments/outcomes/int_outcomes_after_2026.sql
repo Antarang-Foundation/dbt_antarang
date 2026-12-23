@@ -120,8 +120,11 @@ ct_new_base AS (
     SELECT
         student_id,
         bl_ca2_no AS bl_ct_no,
+        bl_q3_total_marks AS bl_CT_marks,
+        bl_q3_bucket as bl_CT_bucket,
+        el_q3_bucket as el_CT_bucket,
 
-        (
+        /*(
             IF(bl_q3_1_marks >= 3, 1, 0) +
             IF(bl_q3_2_marks >= 3, 1, 0) +
             IF(bl_q3_3_marks >= 3, 1, 0) +
@@ -132,11 +135,12 @@ ct_new_base AS (
             IF(bl_q3_8_marks >= 3, 1, 0) +
             IF(bl_q3_9_marks >= 3, 1, 0) +
             IF(bl_q3_10_marks >= 3, 1, 0)
-        ) AS bl_CT_marks,
+        ) AS bl_CT_marks,*/
 
         el_ca2_no AS el_ct_no,
+        el_q3_total_marks AS el_CT_marks,
 
-        (
+        /*(
             IF(el_q3_1_marks >= 3, 1, 0) +
             IF(el_q3_2_marks >= 3, 1, 0) +
             IF(el_q3_3_marks >= 3, 1, 0) +
@@ -147,7 +151,7 @@ ct_new_base AS (
             IF(el_q3_8_marks >= 3, 1, 0) +
             IF(el_q3_9_marks >= 3, 1, 0) +
             IF(el_q3_10_marks >= 3, 1, 0)
-        ) AS el_CT_marks
+        ) AS el_CT_marks*/
 
     FROM {{ ref('fct_student_global_cdm2_ind') }}
 ),
@@ -157,8 +161,9 @@ ct_new AS (
         student_id,
         bl_ct_no,
         bl_CT_marks,
+        bl_CT_bucket,
 
-        CASE
+        /*CASE
             WHEN bl_CT_marks < 3
                 THEN '0-2 Career Tracks'
             WHEN bl_CT_marks < 5
@@ -166,12 +171,13 @@ ct_new AS (
             WHEN bl_CT_marks < 8
                 THEN '5-7 Career Tracks'
             ELSE '8-10 Career Tracks'
-        END AS bl_CT_bucket,
+        END AS bl_CT_bucket,*/
 
         el_ct_no,
         el_CT_marks,
+        el_CT_bucket,
 
-        CASE
+        /*CASE
             WHEN el_CT_marks < 3
                 THEN '0-2 Career Tracks'
             WHEN el_CT_marks < 5
@@ -179,7 +185,7 @@ ct_new AS (
             WHEN el_CT_marks < 8
                 THEN '5-7 Career Tracks'
             ELSE '8-10 Career Tracks'
-        END AS el_CT_bucket
+        END AS el_CT_bucket*/
 
     FROM ct_new_base
 ),
@@ -236,8 +242,8 @@ el_new AS (
         bl_cs_no AS bl_el_no,
 
         SAFE_CAST(bl_q4_total_marks AS FLOAT64) AS bl_EL,
-
-        CASE
+        bl_q4_marks_bucket as bl_EL_bucket,
+        /*CASE
             WHEN bl_q4_total_marks IS NULL
                 THEN 'DNA'
             WHEN SAFE_CAST(bl_q4_total_marks AS FLOAT64) = 0
@@ -248,13 +254,13 @@ el_new AS (
                 THEN '3-4 Experiential Opportunities'
             WHEN SAFE_CAST(bl_q4_total_marks AS FLOAT64) BETWEEN 5 AND 7
                 THEN '5-7 Experiential Opportunities'
-        END AS bl_EL_bucket,
+        END AS bl_EL_bucket,*/
 
         el_cs_no AS el_el_no,
 
         SAFE_CAST(el_q4_total_marks AS FLOAT64) AS el_EL,
-
-        CASE
+        el_q4_marks_bucket as el_EL_bucket,
+        /*CASE
             WHEN el_q4_total_marks IS NULL
                 THEN 'DNA'
             WHEN SAFE_CAST(el_q4_total_marks AS FLOAT64) = 0
@@ -265,7 +271,7 @@ el_new AS (
                 THEN '3-4 Experiential Opportunities'
             WHEN SAFE_CAST(el_q4_total_marks AS FLOAT64) BETWEEN 5 AND 7
                 THEN '5-7 Experiential Opportunities'
-        END AS el_EL_bucket
+        END AS el_EL_bucket*/
 
     FROM {{ ref('fct_student_global_cs') }}
 ),
@@ -281,8 +287,8 @@ crs_new AS (
         bl_cs_no AS bl_crs_no,
 
         SAFE_CAST(bl_q5_total_marks AS FLOAT64) AS bl_CRS,
-
-        CASE
+        bl_q5_marks_bucket as bl_CRS_bucket,
+        /*CASE
             WHEN bl_q5_total_marks IS NULL
                 THEN 'DNA'
             WHEN SAFE_CAST(bl_q5_total_marks AS FLOAT64) = 0
@@ -293,13 +299,13 @@ crs_new AS (
                 THEN '5-7 CRS'
             WHEN SAFE_CAST(bl_q5_total_marks AS FLOAT64) > 7
                 THEN '8-9 CRS'
-        END AS bl_CRS_bucket,
+        END AS bl_CRS_bucket,*/
 
         el_cs_no AS el_crs_no,
 
         SAFE_CAST(el_q5_total_marks AS FLOAT64) AS el_CRS,
-
-        CASE
+        el_q5_marks_bucket as el_CRS_bucket
+        /*CASE
             WHEN el_q5_total_marks IS NULL
                 THEN 'DNA'
             WHEN SAFE_CAST(el_q5_total_marks AS FLOAT64) = 0
@@ -310,7 +316,7 @@ crs_new AS (
                 THEN '5-7 CRS'
             WHEN SAFE_CAST(el_q5_total_marks AS FLOAT64) > 7
                 THEN '8-9 CRS'
-        END AS el_CRS_bucket
+        END AS el_CRS_bucket*/
 
     FROM {{ ref('fct_student_global_cs') }}
 ),

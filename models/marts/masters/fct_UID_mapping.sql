@@ -1,198 +1,242 @@
-with
-    source as (
 
-        select
-            school_state,
-            school_district,
-            school_taluka,
-            school_ward,
-            school_partner,
-            batch_academic_year,
-            first_barcode,
-            student_barcode,
-            g9_barcode,
-            g10_barcode,
-            g11_barcode,
-            g12_barcode,
-            student_name,
-            gender,
-            birth_year,
-            school_name,
-            batch_no,
-            batch_grade,
-            facilitator_name,
-            facilitator_email,
-            g9_whatsapp_no,
-            g10_whatsapp_no,
+WITH source AS (
+
+    SELECT
+        school_state,
+        school_district,
+        school_taluka,
+        school_ward,
+        school_partner,
+        batch_academic_year,
+        first_barcode,
+        student_barcode,
+        g9_barcode,
+        g10_barcode,
+        g11_barcode,
+        g12_barcode,
+        student_name,
+        gender,
+        birth_year,
+        school_name,
+        batch_no,
+        batch_grade,
+        facilitator_name,
+        facilitator_email,
+        g9_whatsapp_no,
+        g10_whatsapp_no,
+        g11_whatsapp_no,
+        g12_whatsapp_no
+
+    FROM {{ ref("dev_int_global_dcp") }}
+
+),
+
+latest_year AS (
+
+    SELECT
+        MAX(SAFE_CAST(batch_academic_year AS INT64)) AS academic_year
+    FROM source
+
+),
+
+latest_facilitator_by_school AS (
+
+    SELECT
+        school_name,
+        facilitator_name AS latest_facilitator_name,
+        facilitator_email AS latest_facilitator_email
+
+    FROM source
+
+    WHERE facilitator_name IS NOT NULL
+       OR facilitator_email IS NOT NULL
+
+    QUALIFY
+        ROW_NUMBER() OVER (
+            PARTITION BY school_name
+            ORDER BY
+                SAFE_CAST(batch_academic_year AS INT64) DESC,
+                SAFE_CAST(batch_no AS INT64) DESC
+        ) = 1
+
+),
+
+mapping AS (
+
+    SELECT
+        s.*,
+
+        CASE
+            WHEN batch_grade = 'Grade 9' THEN 'Grade 10'
+            WHEN batch_grade = 'Grade 10' THEN 'Grade 11'
+            WHEN batch_grade = 'Grade 11' THEN 'Grade 12'
+            WHEN batch_grade = 'Grade 12' THEN 'Passed Grade 12'
+        END AS current_grade,
+
+        CASE
+            WHEN
+                first_barcode != student_barcode
+                OR (g9_barcode IS NOT NULL AND g9_barcode != student_barcode)
+                OR (g10_barcode IS NOT NULL AND g10_barcode != student_barcode)
+                OR (g11_barcode IS NOT NULL AND g11_barcode != student_barcode)
+                OR (g12_barcode IS NOT NULL AND g12_barcode != student_barcode)
+            THEN 'Linked'
+            ELSE 'Not Linked'
+        END AS linking_status
+
+    FROM source s
+
+),
+
+student_barcodes AS (
+
+    SELECT
+        m.*,
+
+        COALESCE(
+            CAST(first_barcode AS STRING),
+            CAST(student_barcode AS STRING)
+        ) AS student_key
+
+    FROM mapping m
+
+),
+
+pre_batch_candidates AS (
+
+    SELECT
+        curr.student_key,
+        previous.batch_no AS pre_batch_no,
+        SAFE_CAST(previous.batch_academic_year AS INT64)
+            AS pre_batch_academic_year
+
+    FROM student_barcodes curr
+
+    JOIN student_barcodes previous
+        ON curr.student_key = previous.student_key
+        AND SAFE_CAST(previous.batch_academic_year AS INT64)
+            < SAFE_CAST(curr.batch_academic_year AS INT64)
+        AND previous.batch_no IS NOT NULL
+
+    QUALIFY
+        ROW_NUMBER() OVER (
+            PARTITION BY curr.student_key, curr.batch_academic_year
+            ORDER BY SAFE_CAST(previous.batch_academic_year AS INT64) DESC
+        ) = 1
+
+),
+
+latest_student_batch AS (
+
+    SELECT
+        s.student_key,
+        s.batch_no AS current_batch_no,
+        s.linking_status AS current_linking_status
+
+    FROM student_barcodes s
+
+    CROSS JOIN latest_year y
+
+    WHERE SAFE_CAST(s.batch_academic_year AS INT64) = y.academic_year
+
+    QUALIFY
+        ROW_NUMBER() OVER (
+            PARTITION BY s.student_key
+            ORDER BY s.batch_no DESC
+        ) = 1
+
+),
+
+latest_student_whatsapp AS (
+
+    SELECT
+        student_key,
+
+        COALESCE(
+            g12_whatsapp_no,
             g11_whatsapp_no,
-            g12_whatsapp_no
-        from {{ ref("dev_int_global_dcp") }}
+            g10_whatsapp_no,
+            g9_whatsapp_no
+        ) AS latest_whatsapp_no
 
-    ),
+    FROM student_barcodes
 
-    latest_year as (
+    QUALIFY
+        ROW_NUMBER() OVER (
+            PARTITION BY student_key
+            ORDER BY SAFE_CAST(batch_academic_year AS INT64) DESC
+        ) = 1
 
-        select max(safe_cast(batch_academic_year as int64)) as academic_year from source
+),
 
-    ),
+final AS (
 
-    mapping as (
+    SELECT
+        s.school_state,
+        s.school_district,
+        s.school_taluka,
+        s.school_ward,
+        s.school_partner,
+        s.batch_academic_year,
+        s.first_barcode,
+        s.student_barcode,
+        s.g9_barcode,
+        s.g10_barcode,
+        s.g11_barcode,
+        s.g12_barcode,
+        s.student_name,
+        s.gender,
+        s.birth_year,
+        s.school_name,
+        s.batch_no,
+        s.batch_grade,
+        s.facilitator_name,
+        s.facilitator_email,
 
-        select
-            s.*,
+        w.latest_whatsapp_no,
 
-            case
-                when batch_grade = 'Grade 9'
-                then 'Grade 10'
-                when batch_grade = 'Grade 10'
-                then 'Grade 11'
-                when batch_grade = 'Grade 11'
-                then 'Grade 12'
-                when batch_grade = 'Grade 12'
-                then 'Passed Grade 12'
-            end as current_grade,
+        s.current_grade,
+        s.linking_status,
 
-            case
-                when
-                    first_barcode != student_barcode
-                    or (g9_barcode is not null and g9_barcode != student_barcode)
-                    or (g10_barcode is not null and g10_barcode != student_barcode)
-                    or (g11_barcode is not null and g11_barcode != student_barcode)
-                    or (g12_barcode is not null and g12_barcode != student_barcode)
-                then 'Linked'
-                else 'Not Linked'
-            end as linking_status
+        COALESCE(p.pre_batch_no, s.batch_no) AS pre_batch_no,
 
-        from source s
+        CASE
+            WHEN l.current_linking_status = 'Linked' THEN 'Linked'
+            ELSE 'Unlinked'
+        END AS uid_status,
 
-    ),
+        CASE
+            WHEN l.current_linking_status = 'Linked'
+            THEN l.current_batch_no
+            ELSE NULL
+        END AS current_batch_no,
 
-    student_barcodes as (
+        lf.latest_facilitator_name,
+        lf.latest_facilitator_email
 
-        select
-            m.*,
-            coalesce(
-                cast(first_barcode as string), cast(student_barcode as string)
-            ) as student_key
-        from mapping m
+    FROM student_barcodes s
 
-    ),
-
-    pre_batch_candidates as (
-
-        select
-            curr.student_key,
-            previous.batch_no as pre_batch_no,
-            safe_cast(previous.batch_academic_year as int64) as pre_batch_academic_year
-
-        from student_barcodes curr
-
-        join
-            student_barcodes previous
-            on curr.student_key = previous.student_key
-            and safe_cast(previous.batch_academic_year as int64)
-            < safe_cast(curr.batch_academic_year as int64)
-            and previous.batch_no is not null
-
-        qualify
-            row_number() over (
-                partition by curr.student_key, curr.batch_academic_year
-                order by safe_cast(previous.batch_academic_year as int64) desc
-            )
-            = 1
-
-    ),
-
-    latest_student_batch as (
-
-        select
-            s.student_key,
-            s.batch_no as current_batch_no,
-            s.linking_status as current_linking_status
-
-        from student_barcodes s
-
-        cross join latest_year y
-
-        where safe_cast(s.batch_academic_year as int64) = y.academic_year
-
-        qualify
-            row_number() over (partition by s.student_key order by s.batch_no desc) = 1
-
-    ),
-
-    latest_student_whatsapp as (
-
-        select
-            student_key,
-            coalesce(
-                g12_whatsapp_no, g11_whatsapp_no, g10_whatsapp_no, g9_whatsapp_no
-            ) as latest_whatsapp_no
-
-        from student_barcodes
-
-        qualify
-            row_number() over (
-                partition by student_key
-                order by safe_cast(batch_academic_year as int64) desc
-            )
-            = 1
-
-    ),
-
-    final as (
-
-        select
-            s.school_state,
-            s.school_district,
-            s.school_taluka,
-            s.school_ward,
-            s.school_partner,
-            s.batch_academic_year,
-            s.first_barcode,
-            s.student_barcode,
-            s.g9_barcode,
-            s.g10_barcode,
-            s.g11_barcode,
-            s.g12_barcode,
-            s.student_name,
-            s.gender,
-            s.birth_year,
-            s.school_name,
-            s.batch_no,
-            s.batch_grade,
-            s.facilitator_name,
-            s.facilitator_email,
-            latest_whatsapp_no,
-            s.current_grade,
-            s.linking_status,
-            coalesce(p.pre_batch_no, s.batch_no) as pre_batch_no,
-
-            case
-                when l.current_linking_status = 'Linked' then 'Linked' else 'Unlinked'
-            end as uid_status,
-
-            case
-                when l.current_linking_status = 'Linked'
-                then l.current_batch_no
-                else null
-            end as current_batch_no,
-
-            s.facilitator_name as latest_facilitator_name,
-            s.facilitator_email as latest_facilitator_email
-
-        from student_barcodes s
-
-        left join
-            pre_batch_candidates p
-            on s.student_key = p.student_key
-            and safe_cast(s.batch_academic_year as int64)
+    LEFT JOIN pre_batch_candidates p
+        ON s.student_key = p.student_key
+        AND SAFE_CAST(s.batch_academic_year AS INT64)
             = p.pre_batch_academic_year + 1
 
-        left join latest_student_batch l on s.student_key = l.student_key
+    LEFT JOIN latest_student_batch l
+        ON s.student_key = l.student_key
 
-        left join latest_student_whatsapp w on s.student_key = w.student_key
-    )
+    LEFT JOIN latest_student_whatsapp w
+        ON s.student_key = w.student_key
 
-select *
-from final
+    LEFT JOIN latest_facilitator_by_school lf
+        ON s.school_name = lf.school_name
+
+)
+
+SELECT *
+FROM final
+
+-- WHERE batch_no = '35480'
+--where school_name = 'Govt. High School, Keri'
+--where batch_academic_year = 2026
+
+-- ORDER BY batch_academic_year
