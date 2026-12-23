@@ -134,6 +134,5 @@ cdm2_ind AS (
 
 )
 
-SELECT
-    *
+SELECT *
 FROM cdm2_ind

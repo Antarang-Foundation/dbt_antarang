@@ -1,182 +1,153 @@
-WITH base AS (
+with
+    base as (select * from {{ ref("int_student_global_cdm2_ind") }}),
 
-    SELECT *
-    FROM {{ ref('int_student_global_cdm2_ind') }}
+    final as (
 
-),
+        select
 
-final AS (
+            *,
 
-    SELECT
+            -- ----------------------------------------------------------------
+            -- BASELINE TOTAL
+            -- ----------------------------------------------------------------
+            coalesce(safe_cast(bl_q3_1_marks as int64))
+            + coalesce(safe_cast(bl_q3_2_marks as int64))
+            + coalesce(safe_cast(bl_q3_3_marks as int64))
+            + coalesce(safe_cast(bl_q3_4_marks as int64))
+            + coalesce(safe_cast(bl_q3_5_marks as int64))
+            + coalesce(safe_cast(bl_q3_6_marks as int64))
+            + coalesce(safe_cast(bl_q3_7_marks as int64))
+            + coalesce(safe_cast(bl_q3_8_marks as int64))
+            + coalesce(safe_cast(bl_q3_9_marks as int64))
+            + coalesce(safe_cast(bl_q3_10_marks as int64)) as bl_q3_total_marks,
 
-        *,
+            -- ----------------------------------------------------------------
+            -- ENDLINE TOTAL
+            -- ----------------------------------------------------------------
+            coalesce(safe_cast(el_q3_1_marks as int64))
+            + coalesce(safe_cast(el_q3_2_marks as int64))
+            + coalesce(safe_cast(el_q3_3_marks as int64))
+            + coalesce(safe_cast(el_q3_4_marks as int64))
+            + coalesce(safe_cast(el_q3_5_marks as int64))
+            + coalesce(safe_cast(el_q3_6_marks as int64))
+            + coalesce(safe_cast(el_q3_7_marks as int64))
+            + coalesce(safe_cast(el_q3_8_marks as int64))
+            + coalesce(safe_cast(el_q3_9_marks as int64))
+            + coalesce(safe_cast(el_q3_10_marks as int64)) as el_q3_total_marks
 
-        ------------------------------------------------------------------
-        -- BASELINE TOTAL
-        ------------------------------------------------------------------
+        from base
 
-        COALESCE(SAFE_CAST(bl_q3_1_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_2_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_3_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_4_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_5_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_6_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_7_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_8_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_9_marks AS INT64)) +
-        COALESCE(SAFE_CAST(bl_q3_10_marks AS INT64))
-        AS bl_q3_total_marks,
+    )
 
-        ------------------------------------------------------------------
-        -- ENDLINE TOTAL
-        ------------------------------------------------------------------
-
-        COALESCE(SAFE_CAST(el_q3_1_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_2_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_3_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_4_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_5_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_6_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_7_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_8_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_9_marks AS INT64)) +
-        COALESCE(SAFE_CAST(el_q3_10_marks AS INT64))
-        AS el_q3_total_marks
-
-    FROM base
-
-)
-
-SELECT
+select
 
     final.*,
 
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
     -- BASELINE BUCKET
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
+    case
+        when bl_q3_total_marks is null
+        then 'DNA'
 
-    CASE
-        WHEN bl_q3_total_marks >= 0
-         AND bl_q3_total_marks < 10
-            THEN '0-2 Career Tracks'
+        when bl_q3_total_marks < 10
+        then '0-2 Career Tracks'
 
-        WHEN bl_q3_total_marks >= 10
-         AND bl_q3_total_marks < 20
-            THEN '2-4 Career Tracks'
+        when bl_q3_total_marks < 20
+        then '2-4 Career Tracks'
 
-        WHEN bl_q3_total_marks >= 20
-         AND bl_q3_total_marks < 30
-            THEN '4-6 Career Tracks'
+        when bl_q3_total_marks < 30
+        then '4-6 Career Tracks'
 
-        WHEN bl_q3_total_marks >= 30
-         AND bl_q3_total_marks < 40
-            THEN '6-8 Career Tracks'
+        when bl_q3_total_marks < 40
+        then '6-8 Career Tracks'
 
-        WHEN bl_q3_total_marks >= 40
-         AND bl_q3_total_marks <= 50
-            THEN '8-10 Career Tracks'
+        when bl_q3_total_marks <= 50
+        then '8-10 Career Tracks'
 
-        ELSE 'DNA'
-    END AS bl_q3_bucket,
-
-    ------------------------------------------------------------------
+        else 'DNA'
+    end as bl_q3_bucket,
+    -- ----------------------------------------------------------------
     -- ENDLINE BUCKET
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
+    case
+        when el_q3_total_marks is null
+        then 'DNA'
 
-    CASE
-        WHEN el_q3_total_marks >= 0
-         AND el_q3_total_marks < 10
-            THEN '0-2 Career Tracks'
+        when el_q3_total_marks >= 0 and el_q3_total_marks < 10
+        then '0-2 Career Tracks'
 
-        WHEN el_q3_total_marks >= 10
-         AND el_q3_total_marks < 20
-            THEN '2-4 Career Tracks'
+        when el_q3_total_marks >= 10 and el_q3_total_marks < 20
+        then '2-4 Career Tracks'
 
-        WHEN el_q3_total_marks >= 20
-         AND el_q3_total_marks < 30
-            THEN '4-6 Career Tracks'
+        when el_q3_total_marks >= 20 and el_q3_total_marks < 30
+        then '4-6 Career Tracks'
 
-        WHEN el_q3_total_marks >= 30
-         AND el_q3_total_marks < 40
-            THEN '6-8 Career Tracks'
+        when el_q3_total_marks >= 30 and el_q3_total_marks < 40
+        then '6-8 Career Tracks'
 
-        WHEN el_q3_total_marks >= 40
-         AND el_q3_total_marks <= 50
-            THEN '8-10 Career Tracks'
+        when el_q3_total_marks >= 40 and el_q3_total_marks <= 50
+        then '8-10 Career Tracks'
 
-        ELSE 'DNA'
-    END AS el_q3_bucket,
+        else 'DNA'
+    end as el_q3_bucket,
 
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
     -- TOTAL IMPROVEMENT
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
+    (el_q3_total_marks - bl_q3_total_marks) as bl_el_q3_total_marks,
 
-    (el_q3_total_marks - bl_q3_total_marks)
-        AS bl_el_q3_total_marks,
+    case
+        when (el_q3_total_marks - bl_q3_total_marks) > 0
+        then 'Improvement'
 
-    CASE
-        WHEN (el_q3_total_marks - bl_q3_total_marks) > 0
-            THEN 'Improvement'
+        when (el_q3_total_marks - bl_q3_total_marks) < 0
+        then 'Area for Growth'
 
-        WHEN (el_q3_total_marks - bl_q3_total_marks) < 0
-            THEN 'Area for Growth'
+        when (el_q3_total_marks - bl_q3_total_marks) = 0
+        then 'No Change'
 
-        WHEN (el_q3_total_marks - bl_q3_total_marks) = 0
-            THEN 'No Change'
+        else 'DNA'
+    end as bl_el_q3_status,
 
-        ELSE 'DNA'
-    END AS bl_el_q3_status,
-
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
     -- TYPE OF ASSESSMENT FILLED
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
+    case
+        when bl_ca2_no is not null and el_ca2_no is not null
+        then 'Both'
 
-    CASE
-        WHEN bl_ca2_no IS NOT NULL
-         AND el_ca2_no IS NOT NULL
-            THEN 'Both'
+        when bl_ca2_no is not null
+        then 'Baseline'
 
-        WHEN bl_ca2_no IS NOT NULL
-            THEN 'Baseline'
+        when el_ca2_no is not null
+        then 'Endline'
 
-        WHEN el_ca2_no IS NOT NULL
-            THEN 'Endline'
+        else 'DNA'
+    end as type_of_assessment_filled,
 
-        ELSE 'DNA'
-    END AS type_of_assessment_filled,
-
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
     -- QUESTION LEVEL IMPROVEMENT
-    ------------------------------------------------------------------
+    -- ----------------------------------------------------------------
+    safe_cast(el_q3_1_marks as int64) - safe_cast(bl_q3_1_marks as int64) as bl_el_q3_1,
 
-    SAFE_CAST(el_q3_1_marks AS INT64) -
-    SAFE_CAST(bl_q3_1_marks AS INT64) AS bl_el_q3_1,
+    safe_cast(el_q3_2_marks as int64) - safe_cast(bl_q3_2_marks as int64) as bl_el_q3_2,
 
-    SAFE_CAST(el_q3_2_marks AS INT64) -
-    SAFE_CAST(bl_q3_2_marks AS INT64) AS bl_el_q3_2,
+    safe_cast(el_q3_3_marks as int64) - safe_cast(bl_q3_3_marks as int64) as bl_el_q3_3,
 
-    SAFE_CAST(el_q3_3_marks AS INT64) -
-    SAFE_CAST(bl_q3_3_marks AS INT64) AS bl_el_q3_3,
+    safe_cast(el_q3_4_marks as int64) - safe_cast(bl_q3_4_marks as int64) as bl_el_q3_4,
 
-    SAFE_CAST(el_q3_4_marks AS INT64) -
-    SAFE_CAST(bl_q3_4_marks AS INT64) AS bl_el_q3_4,
+    safe_cast(el_q3_5_marks as int64) - safe_cast(bl_q3_5_marks as int64) as bl_el_q3_5,
 
-    SAFE_CAST(el_q3_5_marks AS INT64) -
-    SAFE_CAST(bl_q3_5_marks AS INT64) AS bl_el_q3_5,
+    safe_cast(el_q3_6_marks as int64) - safe_cast(bl_q3_6_marks as int64) as bl_el_q3_6,
 
-    SAFE_CAST(el_q3_6_marks AS INT64) -
-    SAFE_CAST(bl_q3_6_marks AS INT64) AS bl_el_q3_6,
+    safe_cast(el_q3_7_marks as int64) - safe_cast(bl_q3_7_marks as int64) as bl_el_q3_7,
 
-    SAFE_CAST(el_q3_7_marks AS INT64) -
-    SAFE_CAST(bl_q3_7_marks AS INT64) AS bl_el_q3_7,
+    safe_cast(el_q3_8_marks as int64) - safe_cast(bl_q3_8_marks as int64) as bl_el_q3_8,
 
-    SAFE_CAST(el_q3_8_marks AS INT64) -
-    SAFE_CAST(bl_q3_8_marks AS INT64) AS bl_el_q3_8,
+    safe_cast(el_q3_9_marks as int64) - safe_cast(bl_q3_9_marks as int64) as bl_el_q3_9,
 
-    SAFE_CAST(el_q3_9_marks AS INT64) -
-    SAFE_CAST(bl_q3_9_marks AS INT64) AS bl_el_q3_9,
+    safe_cast(el_q3_10_marks as int64)
+    - safe_cast(bl_q3_10_marks as int64) as bl_el_q3_10
 
-    SAFE_CAST(el_q3_10_marks AS INT64) -
-    SAFE_CAST(bl_q3_10_marks AS INT64) AS bl_el_q3_10
-
-FROM final
+from final
