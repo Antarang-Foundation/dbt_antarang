@@ -22,7 +22,7 @@ WITH cdm1 AS (
                     CAST(Academic_Year__c as STRING) as assessment_academic_year
 
     FROM {{ source('salesforce', 'OMR_Assessment__c') }}
-    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026
+    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026 AND RecordTypeId = '012OW000002nHxuYAE'
 ),
 
 cdm2 AS (
@@ -33,7 +33,7 @@ cdm2 AS (
         X5_Confident_about_chosen_career__c AS q4_marks
 
     FROM {{ source('salesforce', 'CDM2__c') }}
-    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026
+    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026 AND RecordTypeId = '012OW000002nHxpYAE'
 ),
 
 cp AS (
@@ -65,7 +65,7 @@ cp AS (
         Q_10_Marks__c AS q7_marks
 
     FROM {{ source('salesforce', 'Career_Planning__c') }}
-    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026
+    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026 AND RecordTypeId = '012OW000002nHxqYAE'
 ),
 
 cs AS (
@@ -85,7 +85,7 @@ cs AS (
         Q_11_Ans__c AS q8_marks
 
     FROM {{ source('salesforce', 'Career_Skill__c') }}
-    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026
+    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026 AND RecordTypeId = '012OW000002nHxrYAE'
 ),
 
 fpp AS (
@@ -112,7 +112,7 @@ fpp AS (
         Q_22_Ans__c AS q11_marks
 
     FROM {{ source('salesforce', 'Future_Planning__c') }}
-    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026
+    WHERE IsDeleted = FALSE   AND SAFE_CAST(Academic_Year__c AS INT64) = 2026 AND RecordTypeId = '012OW000002nHxtYAE'
 ),
 
 t2 AS (
@@ -197,5 +197,3 @@ LEFT JOIN fpp
 
 LEFT JOIN t2
     USING (record_type_id)
-
-WHERE LOWER(t2.record_type) = 'remedial'
