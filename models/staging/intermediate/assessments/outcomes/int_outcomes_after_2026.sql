@@ -6,7 +6,7 @@ WITH
 -- =====================================================
 
 dcp AS (
-    SELECT
+    SELECT DISTINCT
         student_id,
         student_barcode,
         gender,
@@ -198,39 +198,41 @@ cp_g10_new AS (
     SELECT
         student_id,
 
-        bl_cp1_no AS bl_cp_g10_no,
+        MAX(bl_cp1_no) AS bl_cp_g10_no,
 
-        SAFE_CAST(bl_q4_2_1_marks AS FLOAT64) AS bl_CP_G10,
+        MAX(SAFE_CAST(bl_q4_2_1_marks AS FLOAT64))
+            AS bl_CP_G10,
 
         CASE
-            WHEN SAFE_CAST(bl_q4_2_1_marks AS FLOAT64) = 1
+            WHEN MAX(SAFE_CAST(bl_q4_2_1_marks AS FLOAT64)) = 1
                 THEN 'Clarity of Career Plan'
-            WHEN SAFE_CAST(bl_q4_2_1_marks AS FLOAT64) = 0
+            WHEN MAX(SAFE_CAST(bl_q4_2_1_marks AS FLOAT64)) = 0
                 THEN 'No Clarity of Career Plan'
-            WHEN bl_q4_2_1_marks IS NULL
+            WHEN MAX(SAFE_CAST(bl_q4_2_1_marks AS FLOAT64)) IS NULL
                 THEN 'DNA'
         END AS bl_CP_G10_bucket,
 
         CAST(NULL AS STRING) AS bl_CP_G10_option,
 
-        el_cp1_no AS el_cp_g10_no,
+        MAX(el_cp1_no) AS el_cp_g10_no,
 
-        SAFE_CAST(el_q4_2_1_marks AS FLOAT64) AS el_CP_G10,
+        MAX(SAFE_CAST(el_q4_2_1_marks AS FLOAT64))
+            AS el_CP_G10,
 
         CASE
-            WHEN SAFE_CAST(el_q4_2_1_marks AS FLOAT64) = 1
+            WHEN MAX(SAFE_CAST(el_q4_2_1_marks AS FLOAT64)) = 1
                 THEN 'Clarity of Career Plan'
-            WHEN SAFE_CAST(el_q4_2_1_marks AS FLOAT64) = 0
+            WHEN MAX(SAFE_CAST(el_q4_2_1_marks AS FLOAT64)) = 0
                 THEN 'No Clarity of Career Plan'
-            WHEN el_q4_2_1_marks IS NULL
+            WHEN MAX(SAFE_CAST(el_q4_2_1_marks AS FLOAT64)) IS NULL
                 THEN 'DNA'
         END AS el_CP_G10_bucket,
 
         CAST(NULL AS STRING) AS el_CP_G10_option
 
     FROM {{ ref('fct_student_global_cp_9_10') }}
+    GROUP BY student_id
 ),
-
 -- =====================================================
 -- 5. EL - NEW FORM
 -- =====================================================
@@ -360,14 +362,14 @@ cp_g12_new AS (
         CAST(NULL AS STRING) AS el_CP_G12_option
 
     FROM {{ ref('fct_student_global_cp_11_12') }}
-)
+),
 
 -- =====================================================
 -- 8. FINAL OUTPUT
 -- Keep this order identical to the old intermediate model
 -- =====================================================
 
-SELECT
+final as (SELECT
     -- Global fields
     dcp.student_id,
     dcp.student_barcode,
@@ -461,3 +463,7 @@ LEFT JOIN crs_new AS crs
 
 LEFT JOIN cp_g12_new AS cp12
     ON dcp.student_id = cp12.student_id
+)
+
+SELECT *
+FROM final

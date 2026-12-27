@@ -22,5 +22,4 @@ WITH final AS (
 
 )
 
-SELECT *
-FROM final
+select * from final
