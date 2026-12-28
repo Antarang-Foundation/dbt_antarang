@@ -453,16 +453,19 @@ WITH
     ),
 
     fct_ie_flexible AS (
-
-        SELECT
-            student_barcode,
-            batch_no,
-            stud_present_flexible_sessions_type,
-            flexible_type_session_completed
-        FROM {{ ref("fct_IE") }}
-        WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
-
-    ),
+    SELECT
+        student_barcode,
+        batch_no,
+        MAX(stud_present_flexible_sessions_type)
+            AS stud_present_flexible_sessions_type,
+        MAX(flexible_type_session_completed)
+            AS flexible_type_session_completed
+    FROM {{ ref("fct_IE") }}
+    WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
+    GROUP BY
+        student_barcode,
+        batch_no
+),
 
     combined_flexible_sessions AS (
 
@@ -518,6 +521,14 @@ WITH
             comparison.bl_q4_1_2_marks,
             comparison.bl_q4_2_1,
             comparison.bl_q4_2_1_marks,
+            -- Baseline CP G10 Bucket
+CASE
+    WHEN SAFE_CAST(comparison.bl_q4_2_1_marks AS FLOAT64) = 1
+        THEN 'Clarity of Career Plan'
+    WHEN SAFE_CAST(comparison.bl_q4_2_1_marks AS FLOAT64) = 0
+        THEN 'No Clarity of Career Plan'
+    ELSE 'DNA'
+END AS bl_CP_G10_bucket,
             comparison.bl_q4_2_2,
             comparison.bl_q4_2_2_marks,
             comparison.bl_q4_3_1_ans,
@@ -563,6 +574,14 @@ WITH
             comparison.el_q4_1_2_marks,
             comparison.el_q4_2_1,
             comparison.el_q4_2_1_marks,
+            -- Endline CP G10 Bucket
+CASE
+    WHEN SAFE_CAST(comparison.el_q4_2_1_marks AS FLOAT64) = 1
+        THEN 'Clarity of Career Plan'
+    WHEN SAFE_CAST(comparison.el_q4_2_1_marks AS FLOAT64) = 0
+        THEN 'No Clarity of Career Plan'
+    ELSE 'DNA'
+END AS el_CP_G10_bucket,
             comparison.el_q4_2_2,
             comparison.el_q4_2_2_marks,
             comparison.el_q4_3_1_ans,
@@ -607,15 +626,12 @@ WITH
 
         FROM comparison
 
-        LEFT JOIN fct_ie_flexible ie
-            ON comparison.student_barcode = ie.student_barcode
-           AND comparison.batch_no = ie.batch_no
-
-        LEFT JOIN combined_flexible_sessions cs
-            ON comparison.student_barcode = cs.student_barcode
-           AND comparison.batch_no = cs.batch_no
+LEFT JOIN fct_ie_flexible ie
+    ON comparison.student_barcode = ie.student_barcode
+   AND comparison.batch_no = ie.batch_no
 
     )
-
+    
 SELECT *
 FROM final
+

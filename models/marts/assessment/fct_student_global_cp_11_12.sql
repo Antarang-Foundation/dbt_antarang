@@ -414,37 +414,21 @@ WITH
     ),
 
     fct_ie_flexible AS (
+    SELECT
+        student_barcode,
+        batch_no,
+        MAX(stud_present_flexible_sessions_type)
+            AS stud_present_flexible_sessions_type,
+        MAX(flexible_type_session_completed)
+            AS flexible_type_session_completed
+    FROM {{ ref("fct_IE") }}
+    WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
+    GROUP BY
+        student_barcode,
+        batch_no
+),
 
-        SELECT
-            student_barcode,
-            batch_no,
-            stud_present_flexible_sessions_type,
-            flexible_type_session_completed
-        FROM {{ ref("fct_IE") }}
-        WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
-
-    ),
-
-    combined_flexible_sessions AS (
-
-        SELECT DISTINCT
-            student_barcode,
-            batch_no,
-            session_type,
-            session_name
-        FROM {{ ref("int_student_global_session_combined") }}
-        WHERE SAFE_CAST(batch_academic_year AS INT64) >= 2026
-          AND LOWER(TRIM(session_type)) = 'flexible'
-          AND (
-              session_name IS NULL
-              OR NOT REGEXP_CONTAINS(
-                  LOWER(TRIM(session_name)),
-                  r'parent'
-              )
-          )
-
-    ),
-
+    
     final AS (
 
         SELECT
@@ -560,13 +544,9 @@ WITH
 
         FROM comparison
 
-        LEFT JOIN fct_ie_flexible ie
-            ON comparison.student_barcode = ie.student_barcode
-           AND comparison.batch_no = ie.batch_no
-
-        LEFT JOIN combined_flexible_sessions cs
-            ON comparison.student_barcode = cs.student_barcode
-           AND comparison.batch_no = cs.batch_no
+LEFT JOIN fct_ie_flexible ie
+    ON comparison.student_barcode = ie.student_barcode
+   AND comparison.batch_no = ie.batch_no
 
     )
 
