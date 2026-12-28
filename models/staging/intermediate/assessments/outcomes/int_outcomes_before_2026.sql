@@ -43,27 +43,30 @@ with
     -- =====================================================
     -- 3. SACC - GRADE 11
     -- =====================================================
+    -- =====================================================
+    -- 3. SACC - GRADE 11
+    -- =====================================================
     sacc_old_base as (
         select
             student_id,
             safe_cast(batch_academic_year as int64) as batch_academic_year,
-            bl_cdm1_no as bl_sacc_no,
-            el_cdm1_no as el_sacc_no,
+            cdm1_no as sacc_no,
             record_type,
-            bl_q4_1,
-            bl_q4_2,
-            safe_cast(bl_q4_marks as float64) as bl_sacc_marks,
-            safe_cast(el_q4_marks as float64) as el_sacc_marks,
+
+            q4_1,
+            q4_2,
+            safe_cast(q4_marks as float64) as sacc_marks,
 
             case
                 when
-                    (bl_q4_1 is null or contains_substr(bl_q4_1, 'Not Sure'))
-                    and (bl_q4_2 is null or contains_substr(bl_q4_2, 'Not Sure'))
+                    (q4_1 is null or contains_substr(q4_1, 'Not Sure'))
+                    and (q4_2 is null or contains_substr(q4_2, 'Not Sure'))
                 then 1
                 else 0
             end as q4_null
 
-        from assessment_old
+        from {{ ref("int_student_global_cdm1_latest") }}
+        where safe_cast(batch_academic_year as int64) between 2023 and 2025
     ),
 
     sacc_old as (
@@ -71,48 +74,59 @@ with
             student_id,
             batch_academic_year,
 
-            max(nullif(trim(cast(bl_sacc_no as string)), '')) as bl_sacc_no,
+            max(
+                if(
+                    record_type = 'Baseline',
+                    nullif(trim(cast(sacc_no as string)), ''),
+                    null
+                )
+            ) as bl_sacc_no,
 
-            max(if(record_type = 'Baseline', bl_sacc_marks, null)) as bl_sacc_marks,
+            max(if(record_type = 'Baseline', sacc_marks, null)) as bl_sacc_marks,
 
             max(
                 case
                     when record_type = 'Baseline'
                     then
                         case
-                            when q4_null = 1 and bl_sacc_marks = 0
+                            when q4_null = 1 and sacc_marks = 0
                             then 'DNA'
-                            when q4_null = 0 and bl_sacc_marks = 0
+                            when q4_null = 0 and sacc_marks = 0
                             then '0 Self Aware Choice'
-                            when bl_sacc_marks = 1
+                            when sacc_marks = 1
                             then 'Not Applicable'
-                            when bl_sacc_marks >= 2 and bl_sacc_marks < 4
+                            when sacc_marks >= 2 and sacc_marks < 4
                             then '1 SelfAware Career Choice'
-                            when bl_sacc_marks = 4
+                            when sacc_marks = 4
                             then '2 SelfAware Career Choices'
                         end
                 end
             ) as bl_sacc_bucket,
 
-            -- Endline SACC number (corrected)
-            max(nullif(trim(cast(el_sacc_no as string)), '')) as el_sacc_no,
+            max(
+                if(
+                    record_type = 'Endline',
+                    nullif(trim(cast(sacc_no as string)), ''),
+                    null
+                )
+            ) as el_sacc_no,
 
-            max(if(record_type = 'Endline', el_sacc_marks, null)) as el_sacc_marks,
+            max(if(record_type = 'Endline', sacc_marks, null)) as el_sacc_marks,
 
             max(
                 case
                     when record_type = 'Endline'
                     then
                         case
-                            when q4_null = 1 and el_sacc_marks = 0
+                            when q4_null = 1 and sacc_marks = 0
                             then 'DNA'
-                            when q4_null = 0 and el_sacc_marks = 0
+                            when q4_null = 0 and sacc_marks = 0
                             then '0 Self Aware Choice'
-                            when el_sacc_marks = 1
+                            when sacc_marks = 1
                             then 'Not Applicable'
-                            when el_sacc_marks >= 2 and el_sacc_marks < 4
+                            when sacc_marks >= 2 and sacc_marks < 4
                             then '1 SelfAware Career Choice'
-                            when el_sacc_marks = 4
+                            when sacc_marks = 4
                             then '2 SelfAware Career Choices'
                         end
                 end
@@ -129,31 +143,28 @@ with
         select
             student_id,
             safe_cast(batch_academic_year as int64) as batch_academic_year,
-            bl_cdm2_no as bl_ct_no,
-            el_cdm2_no as el_ct_no,
+            cdm2_no as ct_no,
             record_type,
-            safe_cast(bl_q6_total_marks as float64) as bl_ct_marks,
-            safe_cast(el_q6_total_marks as float64) as el_ct_marks,
+
+            safe_cast(q6_total_marks as float64) as ct_marks,
 
             case
                 when
-                    bl_q6_1 is null
-                    and bl_q6_2 is null
-                    and bl_q6_3 is null
-                    and bl_q6_4 is null
-                    and bl_q6_5 is null
-                    and bl_q6_6 is null
-                    and bl_q6_7 is null
-                    and bl_q6_8 is null
-                    and bl_q6_9 is null
-                    and bl_q6_10 is null
-                    and bl_q6_11 is null
-                    and bl_q6_12 is null
+                    q6_9_marks is null
+                    and (q6_10 is null or trim(cast(q6_10 as string)) in ('', '*'))
+                    and q6_10_marks is null
+                    and (q6_11 is null or trim(cast(q6_11 as string)) in ('', '*'))
+                    and q6_11_marks is null
+                    and (q6_12 is null or trim(cast(q6_12 as string)) in ('', '*'))
+                    and q6_12_marks is null
+                    and (q6_13 is null or trim(cast(q6_13 as string)) in ('', '*'))
+                    and q6_13_marks is null
                 then 1
                 else 0
             end as q6_null
 
-        from assessment_old
+        from {{ ref("int_student_global_cdm2_latest") }}
+        where safe_cast(batch_academic_year as int64) between 2023 and 2025
     ),
 
     ct_old as (
@@ -161,51 +172,63 @@ with
             student_id,
             batch_academic_year,
 
-            max(nullif(trim(cast(bl_ct_no as string)), '')) as bl_ct_no,
+            max(
+                if(
+                    record_type = 'Baseline',
+                    nullif(trim(cast(ct_no as string)), ''),
+                    null
+                )
+            ) as bl_ct_no,
 
-            max(if(record_type = 'Baseline', bl_ct_marks, null)) as bl_ct_marks,
+            max(if(record_type = 'Baseline', ct_marks, null)) as bl_ct_marks,
 
             max(
                 case
                     when record_type = 'Baseline'
                     then
                         case
-                            when q6_null = 1 and bl_ct_marks >= 0 and bl_ct_marks < 3
+                            when q6_null = 1 and ct_marks >= 0 and ct_marks < 3
                             then 'DNA'
-                            when bl_ct_marks >= 0 and bl_ct_marks < 3
+                            when ct_marks >= 0 and ct_marks < 3
                             then '0-2 Career Tracks'
-                            when bl_ct_marks >= 3 and bl_ct_marks < 5
+                            when ct_marks >= 3 and ct_marks < 5
                             then '3-4 Career Tracks'
-                            when bl_ct_marks >= 5 and bl_ct_marks < 8
+                            when ct_marks >= 5 and ct_marks < 8
                             then '5-7 Career Tracks'
-                            when bl_ct_marks >= 8 and bl_ct_marks < 11
+                            when ct_marks >= 8 and ct_marks < 11
                             then '8-10 Career Tracks'
-                            when bl_ct_marks > 10
+                            when ct_marks > 10
                             then 'More than 10 Career Tracks'
                         end
                 end
             ) as bl_ct_bucket,
 
-            max(nullif(trim(cast(el_ct_no as string)), '')) as el_ct_no,
+            max(
+                if(
+                    record_type = 'Endline',
+                    nullif(trim(cast(ct_no as string)), ''),
+                    null
+                )
+            ) as el_ct_no,
 
-            max(if(record_type = 'Endline', el_ct_marks, null)) as el_ct_marks,
+            max(if(record_type = 'Endline', ct_marks, null)) as el_ct_marks,
 
             max(
                 case
                     when record_type = 'Endline'
                     then
                         case
-                            when q6_null = 1 and el_ct_marks >= 0 and el_ct_marks < 3
+                            when q6_null = 1 and ct_marks >= 0 and ct_marks < 3
                             then 'DNA'
-                            when el_ct_marks >= 0 and el_ct_marks < 3
+                            when ct_marks >= 0 and ct_marks < 3
                             then '0-2 Career Tracks'
-                            when el_ct_marks >= 3 and el_ct_marks < 5
+                            when ct_marks >= 3 and ct_marks < 5
                             then '3-4 Career Tracks'
-                            when el_ct_marks >= 5 and el_ct_marks < 8
+                            when ct_marks >= 5 and ct_marks < 8
                             then '5-7 Career Tracks'
-                            when el_ct_marks >= 8 and el_ct_marks < 11
+                            when ct_marks >= 8 and ct_marks < 11
                             then '8-10 Career Tracks'
-                            when el_ct_marks > 10
+                            when ct_marks > 10
                             then 'More than 10 Career Tracks'
                         end
                 end
@@ -218,73 +241,49 @@ with
     -- =====================================================
     -- 5. CP G10 - GRADE 10
     -- =====================================================
+    -- =====================================================
+    -- 5. CP G10 - GRADE 10
+    -- =====================================================
     cp_g10_old_base as (
         select
             student_id,
             safe_cast(batch_academic_year as int64) as batch_academic_year,
-            bl_cp_no,
-            el_cp_no,
+
+            cp_no,
             record_type,
 
-            -- Separate marks
-            safe_cast(bl_q8_marks as float64) as bl_q8_marks,
-            safe_cast(el_q8_marks as float64) as el_q8_marks,
+            safe_cast(cp_total_marks as float64) as cp_total_marks,
+            q8_bucket,
 
             -- Baseline option
             case
-                when bl_q8 = 'A'
+                when q10 = 'A'
                 then 'Class 11/12: Arts'
-                when bl_q8 = 'B'
+                when q10 = 'B'
                 then 'Class 11/12: Science'
-                when bl_q8 = 'C'
+                when q10 = 'C'
                 then 'Class 11/12: Commerce'
-                when bl_q8 = 'D'
+                when q10 = 'D'
                 then 'Diploma'
-                when bl_q8 = 'E'
+                when q10 = 'E'
                 then 'Apprenticeship'
-                when bl_q8 = 'F'
+                when q10 = 'F'
                 then 'Vocational Certificate Course'
-                when bl_q8 = 'G'
+                when q10 = 'G'
                 then 'Work'
-                when bl_q8 = 'H'
+                when q10 = 'H'
                 then 'I do not know'
-                when bl_q8 = 'I'
+                when q10 = 'I'
                 then 'Nothing'
-                when bl_q8 = 'J'
+                when q10 = 'J'
                 then 'I will not be completing 10th'
-                when bl_q8 = 'K'
+                when q10 = 'K'
                 then 'Other'
                 else 'DNA'
-            end as bl_q8_options,
+            end as q10_options
 
-            -- Endline option
-            case
-                when el_q8 = 'A'
-                then 'Class 11/12: Arts'
-                when el_q8 = 'B'
-                then 'Class 11/12: Science'
-                when el_q8 = 'C'
-                then 'Class 11/12: Commerce'
-                when el_q8 = 'D'
-                then 'Diploma'
-                when el_q8 = 'E'
-                then 'Apprenticeship'
-                when el_q8 = 'F'
-                then 'Vocational Certificate Course'
-                when el_q8 = 'G'
-                then 'Work'
-                when el_q8 = 'H'
-                then 'I do not know'
-                when el_q8 = 'I'
-                then 'Nothing'
-                when el_q8 = 'J'
-                then 'I will not be completing 10th'
-                when el_q8 = 'K'
-                then 'Other'
-                else 'DNA'
-            end as el_q8_options
-
-        from assessment_old
+        from {{ ref("int_student_global_cp_latest") }}
+        where safe_cast(batch_academic_year as int64) between 2023 and 2025
     ),
 
     cp_g10_old as (
@@ -293,52 +292,35 @@ with
             batch_academic_year,
 
             -- Baseline
-            max(nullif(trim(cast(bl_cp_no as string)), '')) as bl_cp_g10_no,
-
-            max(if(record_type = 'Baseline', bl_q8_marks, null)) as bl_cp_g10,
-
             max(
-                case
-                    when record_type = 'Baseline'
-                    then
-                        case
-                            when bl_q8_options = 'DNA' and bl_q8_marks = 0
-                            then 'DNA'
-                            when bl_q8_options != 'DNA' and bl_q8_marks = 0
-                            then 'No Clarity of Career Plan'
-                            when bl_q8_marks = 1
-                            then 'Clarity of Career Plan'
-                            when bl_q8_marks = 0.5
-                            then 'Others'
-                        end
-                end
-            ) as bl_cp_g10_bucket,
+                if(
+                    record_type = 'Baseline',
+                    nullif(trim(cast(cp_no as string)), ''),
+                    null
+                )
+            ) as bl_cp_g10_no,
 
-            max(if(record_type = 'Baseline', bl_q8_options, null)) as bl_cp_g10_option,
+            max(if(record_type = 'Baseline', cp_total_marks, null)) as bl_cp_g10,
+
+            max(if(record_type = 'Baseline', q8_bucket, null)) as bl_cp_g10_bucket,
+
+            max(if(record_type = 'Baseline', q10_options, null)) as bl_cp_g10_option,
 
             -- Endline
-            max(nullif(trim(cast(el_cp_no as string)), '')) as el_cp_g10_no,
-
-            max(if(record_type = 'Endline', el_q8_marks, null)) as el_cp_g10,
-
+            -- Endline
             max(
-                case
-                    when record_type = 'Endline'
-                    then
-                        case
-                            when el_q8_options = 'DNA' and el_q8_marks = 0
-                            then 'DNA'
-                            when el_q8_options != 'DNA' and el_q8_marks = 0
-                            then 'No Clarity of Career Plan'
-                            when el_q8_marks = 1
-                            then 'Clarity of Career Plan'
-                            when el_q8_marks = 0.5
-                            then 'Others'
-                        end
-                end
-            ) as el_cp_g10_bucket,
+                if(
+                    record_type = 'Endline',
+                    nullif(trim(cast(cp_no as string)), ''),
+                    null
+                )
+            ) as el_cp_g10_no,
 
-            max(if(record_type = 'Endline', el_q8_options, null)) as el_cp_g10_option
+            max(if(record_type = 'Endline', cp_total_marks, null)) as el_cp_g10,
+
+            max(if(record_type = 'Endline', q8_bucket, null)) as el_cp_g10_bucket,
+
+            max(if(record_type = 'Endline', q10_options, null)) as el_cp_g10_option
 
         from cp_g10_old_base
         group by student_id, batch_academic_year
@@ -516,27 +498,48 @@ with
     -- =====================================================
     -- 8. CP G12 - GRADE 12
     -- =====================================================
+    -- =====================================================
+    -- 8. CP G12 - GRADE 12
+    -- =====================================================
     cp_g12_old_base as (
         select
             student_id,
             safe_cast(batch_academic_year as int64) as batch_academic_year,
-            bl_fp_no as cp_g12_no,
+
+            cp_no,
             record_type,
-            bl_q21,
-            safe_cast(bl_q21_marks as float64) as cp_g12_marks,
+
+            safe_cast(cp_total_marks as float64) as cp_g12_marks,
+            q8_bucket,
 
             case
-                when bl_q21 is null or bl_q21 = '*'
-                then 'DNA'
-                when safe_cast(bl_q21_marks as float64) = 0
-                then 'No Clarity of Career Plan'
-                when safe_cast(bl_q21_marks as float64) = 0.5
+                when q10 = 'A'
+                then 'Class 11/12: Arts'
+                when q10 = 'B'
+                then 'Class 11/12: Science'
+                when q10 = 'C'
+                then 'Class 11/12: Commerce'
+                when q10 = 'D'
+                then 'Diploma'
+                when q10 = 'E'
+                then 'Apprenticeship'
+                when q10 = 'F'
+                then 'Vocational Certificate Course'
+                when q10 = 'G'
+                then 'Work'
+                when q10 = 'H'
+                then 'I do not know'
+                when q10 = 'I'
+                then 'Nothing'
+                when q10 = 'J'
+                then 'I will not be completing 10th'
+                when q10 = 'K'
                 then 'Other'
-                when safe_cast(bl_q21_marks as float64) = 1
-                then 'Clarity of Career Plan'
-            end as cp_g12_bucket
+                else 'DNA'
+            end as q10_options
 
-        from assessment_old
+        from {{ ref("int_student_global_cp_latest") }}
+        where safe_cast(batch_academic_year as int64) between 2023 and 2025
     ),
 
     cp_g12_old as (
@@ -544,26 +547,40 @@ with
             student_id,
             batch_academic_year,
 
-            max(nullif(trim(cast(cp_g12_no as string)), '')) as bl_cp_g12_no,
+            -- Baseline
+            max(
+                if(
+                    record_type = 'Baseline',
+                    nullif(trim(cast(cp_no as string)), ''),
+                    null
+                )
+            ) as bl_cp_g12_no,
 
             max(if(record_type = 'Baseline', cp_g12_marks, null)) as bl_cp_g12,
 
-            max(if(record_type = 'Baseline', cp_g12_bucket, null)) as bl_cp_g12_bucket,
+            max(if(record_type = 'Baseline', q8_bucket, null)) as bl_cp_g12_bucket,
 
-            max(if(record_type = 'Baseline', bl_q21, null)) as bl_cp_g12_option,
+            max(if(record_type = 'Baseline', q10_options, null)) as bl_cp_g12_option,
 
-            max(nullif(trim(cast(cp_g12_no as string)), '')) as el_cp_g12_no,
+            -- Endline
+            -- Endline
+            max(
+                if(
+                    record_type = 'Endline',
+                    nullif(trim(cast(cp_no as string)), ''),
+                    null
+                )
+            ) as el_cp_g12_no,
 
             max(if(record_type = 'Endline', cp_g12_marks, null)) as el_cp_g12,
 
-            max(if(record_type = 'Endline', cp_g12_bucket, null)) as el_cp_g12_bucket,
+            max(if(record_type = 'Endline', q8_bucket, null)) as el_cp_g12_bucket,
 
-            max(if(record_type = 'Endline', bl_q21, null)) as el_cp_g12_option
+            max(if(record_type = 'Endline', q10_options, null)) as el_cp_g12_option
 
         from cp_g12_old_base
         group by student_id, batch_academic_year
     ),
-
     -- =====================================================
     -- 9. FINAL OUTPUT
     -- =====================================================
