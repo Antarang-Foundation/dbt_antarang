@@ -1,6 +1,6 @@
 WITH t1 AS (
     SELECT 
-        student_id, student_barcode, gender, batch_no
+        student_id, student_barcode, gender, batch_no, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no
     FROM {{ ref('dev_int_studentwise_demographic') }}
 ),
 
@@ -9,7 +9,7 @@ t2 AS (
         session_batch_id, 
         batch_no AS session_batch_no,
         batch_academic_year, batch_grade, batch_language, batch_donor, facilitator_id, facilitator_name,
-        school_name, school_id, school_state, school_district, school_taluka, school_ward, school_partner, school_area,
+        school_name,  school_id, school_state, school_district, school_taluka, school_ward, school_partner, school_area,
         session_id, session_type, session_no, attendance_submitted, 
         batch_expected_sessions, batch_expected_student_type_session, 
         batch_scheduled_sessions, batch_completed_sessions
@@ -57,6 +57,7 @@ t6 AS (
         MAX(school_ward) AS school_ward,
         MAX(school_partner) AS school_partner,
         MAX(school_area) AS school_area,
+        whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no,
 
         MAX(batch_expected_sessions) AS batch_expected_sessions,
         MAX(batch_expected_student_type_session) AS batch_expected_student_type_session,
@@ -70,7 +71,7 @@ t6 AS (
         COUNTIF(guardian_attendance = 'Present' AND session_type = 'Parent') AS total_parent_attended_parent_type_session,
         COUNTIF(guardian_attendance = 'Present' AND session_type = 'Counseling') AS total_parent_attended_Counseling_type_session
     FROM t5
-    GROUP BY student_id, student_barcode, batch_no
+    GROUP BY student_id, student_barcode, batch_no, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no
 ),
 
 t7 AS (
