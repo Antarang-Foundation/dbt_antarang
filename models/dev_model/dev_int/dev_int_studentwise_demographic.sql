@@ -3,7 +3,7 @@ with t0 AS (
         student_id, student_barcode, batch_no, batch_grade, batch_academic_year, school_state, school_district, school_taluka,
         school_ward, 
         school_partner,
-        school_area, batch_donor, school_name, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no,
+        school_area, batch_donor, school_name, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no, g9_alternate_no , g10_alternate_no , g11_alternate_no , g12_alternate_no ,
 
  reality_1, reality_2, reality_3, reality_4, reality_5, reality_6, reality_7, 
         reality_8,
@@ -24,7 +24,8 @@ t2 AS (
         t0.student_id, t0.student_barcode, t0.batch_no, t0.batch_grade, t0.batch_academic_year,
         t0.school_state, t0.school_district, t0.school_taluka, t0.school_ward, t0.school_partner, 
         t0.gender, t0.student_age,
-        t0.school_area, t0.batch_donor, t0.school_name, t0.whatsapp_no, t0.g9_whatsapp_no, t0.g10_whatsapp_no, t0.g11_whatsapp_no, t0.g12_whatsapp_no, t0.total_stud_have_report, t0.total_years_barcode_filled, 
+        t0.school_area, t0.batch_donor, t0.school_name, t0.whatsapp_no, t0.g9_whatsapp_no, t0.g10_whatsapp_no, 
+        t0.g11_whatsapp_no, t0.g12_whatsapp_no, t0.g9_alternate_no , t0.g10_alternate_no , t0.g11_alternate_no , t0.g12_alternate_no , t0.total_stud_have_report, t0.total_years_barcode_filled, 
         t0.sar_atleast_one_reality,
 
         COALESCE(t0.reality_1, t1.r1s1) AS reality_1,

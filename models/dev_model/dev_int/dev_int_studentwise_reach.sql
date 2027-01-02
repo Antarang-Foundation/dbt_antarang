@@ -1,6 +1,7 @@
 WITH t1 AS (
     SELECT 
-        student_id, student_barcode, gender, batch_no, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no
+        student_id, student_barcode, gender, batch_no, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no,
+        g9_alternate_no , g10_alternate_no , g11_alternate_no , g12_alternate_no
     FROM {{ ref('dev_int_studentwise_demographic') }}
 ),
 
@@ -57,7 +58,7 @@ t6 AS (
         MAX(school_ward) AS school_ward,
         MAX(school_partner) AS school_partner,
         MAX(school_area) AS school_area,
-        whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no,
+        whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no, g9_alternate_no , g10_alternate_no , g11_alternate_no , g12_alternate_no,
 
         MAX(batch_expected_sessions) AS batch_expected_sessions,
         MAX(batch_expected_student_type_session) AS batch_expected_student_type_session,
@@ -71,7 +72,8 @@ t6 AS (
         COUNTIF(guardian_attendance = 'Present' AND session_type = 'Parent') AS total_parent_attended_parent_type_session,
         COUNTIF(guardian_attendance = 'Present' AND session_type = 'Counseling') AS total_parent_attended_Counseling_type_session
     FROM t5
-    GROUP BY student_id, student_barcode, batch_no, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no
+    GROUP BY student_id, student_barcode, batch_no, whatsapp_no, g9_whatsapp_no,	g10_whatsapp_no, g11_whatsapp_no, g12_whatsapp_no,
+    g9_alternate_no , g10_alternate_no , g11_alternate_no , g12_alternate_no 
 ),
 
 t7 AS (
